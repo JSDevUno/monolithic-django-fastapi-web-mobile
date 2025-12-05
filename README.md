@@ -69,6 +69,7 @@ This is a complete full-stack application boilerplate featuring:
 - ✅ **Loading States** - Smooth loading indicators
 - ✅ **Error Handling** - User-friendly error messages
 - ✅ **Success Notifications** - Visual feedback for actions
+- ✅ **WebSocket Ready** - Can integrate real-time features
 
 ### 🛠️ Backend Infrastructure
 - ✅ **Django 5.1** - Robust ORM, admin panel, migrations
@@ -93,6 +94,8 @@ This is a complete full-stack application boilerplate featuring:
 - ✅ **Pagination** - Built-in pagination for list endpoints
 - ✅ **File Upload** - Multipart form data support
 - ✅ **Rate Limiting** - Ready for rate limiting implementation
+- ✅ **WebSocket Support** - Real-time communication endpoints
+- ✅ **Async Endpoints** - High-performance async API routes
 
 ### 🔒 Security Features
 - ✅ **Password Hashing** - PBKDF2 with salt
@@ -282,6 +285,12 @@ npm run dev
 - `POST /api/v1/admin/verify-id/{id}` - Approve/reject ID
 - `POST /api/v1/admin/unverify-user/{id}` - Reset verification
 
+### WebSocket (Real-Time)
+- `WS /ws/echo` - Simple echo test (no auth)
+- `WS /ws/chat/{user_id}` - Real-time chat with broadcasting
+- `WS /ws/notifications/{user_id}` - Live notifications channel
+- `WS /ws/stream` - Streaming responses (perfect for AI)
+
 ## 🛠️ Technology Stack
 
 ### Backend
@@ -293,6 +302,8 @@ npm run dev
 - **Email**: Mailhog (development)
 - **Authentication**: JWT (djangorestframework-simplejwt)
 - **API Docs**: Swagger UI + ReDoc
+- **Real-Time**: WebSocket (ASGI + FastAPI)
+- **Server**: Uvicorn (async ASGI server)
 
 ### Frontend (Both User & Admin)
 - **Framework**: React 19
@@ -343,6 +354,17 @@ cd frontend-web-admin
 npm run test
 ```
 
+### WebSocket Testing
+```bash
+# Open the WebSocket test client in your browser
+open django-fastapi-backend/examples/websocket-test.html
+
+# Or test with JavaScript
+const ws = new WebSocket('ws://localhost:8000/ws/echo');
+ws.onmessage = (event) => console.log(event.data);
+ws.send('Hello WebSocket!');
+```
+
 ## 📦 Docker Services
 
 The backend runs these services via Docker Compose:
@@ -354,6 +376,74 @@ The backend runs these services via Docker Compose:
 - **celery-beat** - Periodic task scheduler
 - **minio** - S3-compatible file storage (port 9000, 9001)
 - **mailhog** - Email testing server (port 1025, 8025)
+
+## 🌐 WebSocket Real-Time Features
+
+### Available WebSocket Endpoints
+
+#### 1. Echo Test (`/ws/echo`)
+Simple echo server for testing WebSocket connections.
+```javascript
+const ws = new WebSocket('ws://localhost:8000/ws/echo');
+ws.onmessage = (event) => console.log(event.data);
+ws.send('Hello!'); // Receives: "Echo: Hello!"
+```
+
+#### 2. Real-Time Chat (`/ws/chat/{user_id}`)
+Multi-user chat with broadcasting support.
+```javascript
+const ws = new WebSocket('ws://localhost:8000/ws/chat/user123');
+ws.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  console.log(`${data.user_id}: ${data.content}`);
+};
+ws.send(JSON.stringify({
+  type: 'message',
+  content: 'Hello everyone!'
+}));
+```
+
+#### 3. Live Notifications (`/ws/notifications/{user_id}`)
+Real-time notification delivery system.
+```javascript
+const ws = new WebSocket('ws://localhost:8000/ws/notifications/user123');
+ws.onmessage = (event) => {
+  const notification = JSON.parse(event.data);
+  showNotification(notification.title, notification.message);
+};
+```
+
+#### 4. Streaming (`/ws/stream`)
+Perfect for AI streaming responses (ChatGPT-style).
+```javascript
+const ws = new WebSocket('ws://localhost:8000/ws/stream');
+ws.onmessage = (event) => {
+  // Append streaming text to UI
+  document.getElementById('output').textContent += event.data;
+};
+ws.send(JSON.stringify({prompt: 'Tell me a story'}));
+```
+
+### Send Notifications from Backend
+```python
+# From anywhere in your Django/FastAPI code
+from fastapi_app.routers.websocket import send_notification_to_user
+
+await send_notification_to_user("user123", {
+    "type": "notification",
+    "title": "New Message",
+    "message": "You have a new message"
+})
+```
+
+### Test WebSocket
+Open the included test client:
+```bash
+# Open in browser
+open django-fastapi-backend/examples/websocket-test.html
+```
+
+The test client provides a beautiful interface to test all WebSocket endpoints with real-time message display.
 
 ## 🔄 Development Workflow
 
@@ -503,11 +593,12 @@ This project is open source and available under the MIT License.
 - File upload
 - Email testing
 - API documentation
+- WebSocket support (real-time)
+- Async API endpoints
 
 ### Planned 🔜
 - [ ] Two-factor authentication (2FA)
 - [ ] Social login (Google, Facebook)
-- [ ] Real-time notifications (WebSocket)
 - [ ] Advanced analytics
 - [ ] Export data (CSV, PDF)
 - [ ] Audit logs
@@ -515,7 +606,6 @@ This project is open source and available under the MIT License.
 - [ ] Internationalization (i18n)
 - [ ] Mobile app implementation
 - [ ] Payment integration
-- [ ] Chat/messaging system
 
 ## 📞 Support
 

@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 import os
 
 # Import routers
-from fastapi_app.routers import auth, users, admin
+from fastapi_app.routers import auth, users, admin, websocket
 
 # ============================================================================
 # FastAPI App Init
@@ -56,6 +56,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication"])
 app.include_router(users.router, prefix="/api/v1/users", tags=["Users"])
 app.include_router(admin.router, prefix="/api/v1/admin", tags=["Admin"])
+app.include_router(websocket.router, tags=["WebSocket"])
 
 # ============================================================================
 # Root Endpoint

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Test Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        
+        .status.connected {
+            background: #10b981;
+            color: white;
+        }
+        
+        .status.disconnected {
+            background: #ef4444;
+            color: white;
+        }
+        
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            font-family: inherit;
+        }
+        
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #5568d3;
+        }
+        
+        button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        
+        .messages {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 15px;
+            height: 300px;
+            overflow-y: auto;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+        
+        .message {
+            padding: 8px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            word-wrap: break-word;
+        }
+        
+        .message.sent {
+            background: #dbeafe;
+            text-align: right;
+        }
+        
+        .message.received {
+            background: #d1fae5;
+        }
+        
+        .message.system {
+            background: #fef3c7;
+            text-align: center;
+            font-style: italic;
+        }
+        
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .info {
+            background: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            padding: 12px;
+            margin-top: 15px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 WebSocket Test Client</h1>
+        
+        <div class="grid">
+            <!-- Echo Test -->
+            <div class="card">
+                <h2>📡 Echo Test</h2>
+                <span class="status disconnected" id="echo-status">Disconnected</span>
+                <input type="text" id="echo-input" placeholder="Type a message...">
+                <div class="btn-group">
+                    <button onclick="connectEcho()">Connect</button>
+                    <button onclick="disconnectEcho()">Disconnect</button>
+                </div>
+                <button onclick="sendEcho()" id="echo-send" disabled>Send Message</button>
+                <div class="messages" id="echo-messages"></div>
+                <div class="info">
+                    <strong>Endpoint:</strong> ws://localhost:8000/ws/echo<br>
+                    <strong>Auth:</strong> None required
+                </div>
+            </div>
+            
+            <!-- Chat Test -->
+            <div class="card">
+                <h2>💬 Chat Test</h2>
+                <span class="status disconnected" id="chat-status">Disconnected</span>
+                <input type="text" id="chat-user" placeholder="Your user ID" value="user123">
+                <textarea id="chat-input" placeholder="Type a message..." rows="3"></textarea>
+                <div class="btn-group">
+                    <button onclick="connectChat()">Connect</button>
+                    <button onclick="disconnectChat()">Disconnect</button>
+                </div>
+                <button onclick="sendChat()" id="chat-send" disabled>Send Message</button>
+                <div class="messages" id="chat-messages"></div>
+                <div class="info">
+                    <strong>Endpoint:</strong> ws://localhost:8000/ws/chat/{user_id}<br>
+                    <strong>Auth:</strong> User ID required
+                </div>
+            </div>
+            
+            <!-- Notifications Test -->
+            <div class="card">
+                <h2>🔔 Notifications Test</h2>
+                <span class="status disconnected" id="notif-status">Disconnected</span>
+                <input type="text" id="notif-user" placeholder="Your user ID" value="user456">
+                <div class="btn-group">
+                    <button onclick="connectNotifications()">Connect</button>
+                    <button onclick="disconnectNotifications()">Disconnect</button>
+                </div>
+                <button onclick="sendTestNotification()">Send Test Notification</button>
+                <div class="messages" id="notif-messages"></div>
+                <div class="info">
+                    <strong>Endpoint:</strong> ws://localhost:8000/ws/notifications/{user_id}<br>
+                    <strong>Auth:</strong> User ID required
+                </div>
+            </div>
+            
+            <!-- Streaming Test -->
+            <div class="card">
+                <h2>🌊 Streaming Test (AI)</h2>
+                <span class="status disconnected" id="stream-status">Disconnected</span>
+                <input type="text" id="stream-input" placeholder="Enter a prompt...">
+                <div class="btn-group">
+                    <button onclick="connectStream()">Connect</button>
+                    <button onclick="disconnectStream()">Disconnect</button>
+                </div>
+                <button onclick="sendStream()" id="stream-send" disabled>Send Prompt</button>
+                <div class="messages" id="stream-messages"></div>
+                <div class="info">
+                    <strong>Endpoint:</strong> ws://localhost:8000/ws/stream<br>
+                    <strong>Auth:</strong> None required<br>
+                    <strong>Use:</strong> Perfect for AI streaming responses
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let echoWs = null;
+        let chatWs = null;
+        let notifWs = null;
+        let streamWs = null;
+
+        // Echo WebSocket
+        function connectEcho() {
+            echoWs = new WebSocket('ws://localhost:8000/ws/echo');
+            
+            echoWs.onopen = () => {
+                document.getElementById('echo-status').textContent = 'Connected';
+                document.getElementById('echo-status').className = 'status connected';
+                document.getElementById('echo-send').disabled = false;
+                addMessage('echo-messages', 'Connected to echo server', 'system');
+            };
+            
+            echoWs.onmessage = (event) => {
+                addMessage('echo-messages', event.data, 'received');
+            };
+            
+            echoWs.onclose = () => {
+                document.getElementById('echo-status').textContent = 'Disconnected';
+                document.getElementById('echo-status').className = 'status disconnected';
+                document.getElementById('echo-send').disabled = true;
+                addMessage('echo-messages', 'Disconnected from server', 'system');
+            };
+        }
+
+        function sendEcho() {
+            const input = document.getElementById('echo-input');
+            if (echoWs && input.value) {
+                echoWs.send(input.value);
+                addMessage('echo-messages', input.value, 'sent');
+                input.value = '';
+            }
+        }
+
+        function disconnectEcho() {
+            if (echoWs) echoWs.close();
+        }
+
+        // Chat WebSocket
+        function connectChat() {
+            const userId = document.getElementById('chat-user').value;
+            chatWs = new WebSocket(`ws://localhost:8000/ws/chat/${userId}`);
+            
+            chatWs.onopen = () => {
+                document.getElementById('chat-status').textContent = 'Connected';
+                document.getElementById('chat-status').className = 'status connected';
+                document.getElementById('chat-send').disabled = false;
+            };
+            
+            chatWs.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                const message = data.type === 'system' ? data.content : `${data.user_id}: ${data.content}`;
+                addMessage('chat-messages', message, data.type === 'system' ? 'system' : 'received');
+            };
+            
+            chatWs.onclose = () => {
+                document.getElementById('chat-status').textContent = 'Disconnected';
+                document.getElementById('chat-status').className = 'status disconnected';
+                document.getElementById('chat-send').disabled = true;
+            };
+        }
+
+        function sendChat() {
+            const input = document.getElementById('chat-input');
+            if (chatWs && input.value) {
+                const message = {
+                    type: 'message',
+                    content: input.value
+                };
+                chatWs.send(JSON.stringify(message));
+                input.value = '';
+            }
+        }
+
+        function disconnectChat() {
+            if (chatWs) chatWs.close();
+        }
+
+        // Notifications WebSocket
+        function connectNotifications() {
+            const userId = document.getElementById('notif-user').value;
+            notifWs = new WebSocket(`ws://localhost:8000/ws/notifications/${userId}`);
+            
+            notifWs.onopen = () => {
+                document.getElementById('notif-status').textContent = 'Connected';
+                document.getElementById('notif-status').className = 'status connected';
+            };
+            
+            notifWs.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                addMessage('notif-messages', JSON.stringify(data, null, 2), 'received');
+            };
+            
+            notifWs.onclose = () => {
+                document.getElementById('notif-status').textContent = 'Disconnected';
+                document.getElementById('notif-status').className = 'status disconnected';
+            };
+        }
+
+        function sendTestNotification() {
+            if (notifWs) {
+                notifWs.send('ping');
+            }
+        }
+
+        function disconnectNotifications() {
+            if (notifWs) notifWs.close();
+        }
+
+        // Streaming WebSocket
+        function connectStream() {
+            streamWs = new WebSocket('ws://localhost:8000/ws/stream');
+            
+            streamWs.onopen = () => {
+                document.getElementById('stream-status').textContent = 'Connected';
+                document.getElementById('stream-status').className = 'status connected';
+                document.getElementById('stream-send').disabled = false;
+                addMessage('stream-messages', 'Connected to streaming server', 'system');
+            };
+            
+            streamWs.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'complete') {
+                        addMessage('stream-messages', '\n[Stream Complete]', 'system');
+                    }
+                } catch {
+                    // Append streaming text
+                    const messagesDiv = document.getElementById('stream-messages');
+                    messagesDiv.textContent += event.data;
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                }
+            };
+            
+            streamWs.onclose = () => {
+                document.getElementById('stream-status').textContent = 'Disconnected';
+                document.getElementById('stream-status').className = 'status disconnected';
+                document.getElementById('stream-send').disabled = true;
+            };
+        }
+
+        function sendStream() {
+            const input = document.getElementById('stream-input');
+            if (streamWs && input.value) {
+                const message = {
+                    prompt: input.value
+                };
+                streamWs.send(JSON.stringify(message));
+                addMessage('stream-messages', `\nPrompt: ${input.value}\nResponse: `, 'sent');
+                input.value = '';
+            }
+        }
+
+        function disconnectStream() {
+            if (streamWs) streamWs.close();
+        }
+
+        // Helper function
+        function addMessage(containerId, message, type) {
+            const container = document.getElementById(containerId);
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = message;
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Enter key support
+        document.getElementById('echo-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendEcho();
+        });
+        
+        document.getElementById('chat-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendChat();
+            }
+        });
+        
+        document.getElementById('stream-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendStream();
+        });
+    </script>
+</body>
+</html>
