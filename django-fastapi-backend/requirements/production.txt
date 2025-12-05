@@ -1,0 +1,43 @@
+# ============================================================================
+# PRODUCTION DEPENDENCIES
+# ============================================================================
+
+# Include base requirements
+-r base.txt
+
+# Production WSGI/ASGI Server
+gunicorn>=21.2.0
+uvicorn[standard]>=0.30.0
+
+# Error Tracking & Monitoring
+sentry-sdk>=1.40.0
+
+# Production-grade Storage
+django-storages[s3]>=1.14.0
+
+# Database Connection Pooling
+psycopg[pool]>=3.1.18
+
+# Production Logging
+python-json-logger>=2.0.7
+
+# Security Enhancements
+django-security>=0.18.0
+
+# Rate Limiting (Production)
+django-ratelimit>=4.1.0
+
+# Health Checks
+django-health-check>=3.18.0
+
+# Static Files Compression
+whitenoise[brotli]>=6.6.0
+
+# Metrics (Optional - Prometheus)
+django-prometheus>=2.3.1
+
+# Email Backend (Production)
+django-ses>=3.5.2  # AWS SES
+
+# Caching Backend
+hiredis>=2.3.0  # High-performance Redis parser
